@@ -29,7 +29,7 @@ console.log(`
     TITLE: HOLD YOUR BREATH / LUNG TEST     sets the big heading ("/" = new line)
     0:05 Tap like if you're still holding.  starts that line at 0:05
   Lines without a time are spaced out for you; the last one lands on the last lung.
-  Every reel is 60 seconds. The lungs ding at about 0:12, 0:27, 0:42 and 0:56.
+  Every reel is 60 seconds. The ball reaches the lungs at about 0:12, 0:27, 0:42 and 0:56.
   The voice says about 4 words a second, so nonstop talking for the whole minute is about 220 words.
   The original viral reel uses about 10 short lines (around 60 words) with pauses between.
 `);
