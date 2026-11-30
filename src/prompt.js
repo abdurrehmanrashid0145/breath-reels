@@ -25,6 +25,9 @@ console.log(`
   Type or paste your voiceover, one line per spoken line.
   When you're done, press Enter on an empty line.
 
+  Or use a script file: drag a .txt file into this window and press Enter
+  (or drop the file onto the Make Reel icon).
+
   Optional extras:
     TITLE: HOLD YOUR BREATH / LUNG TEST     sets the big heading ("/" = new line)
     0:05 Tap like if you're still holding.  starts that line at 0:05
@@ -33,31 +36,52 @@ console.log(`
   The voice says about 4 words a second, so nonstop talking for the whole minute is about 220 words.
   The original viral reel uses about 10 short lines (around 60 words) with pauses between.
 `);
-process.stdout.write('> ');
+
+// a dragged-in file arrives as its path, sometimes in quotes or with "\ " for spaces (Mac Terminal)
+function asFile(text) {
+  const p = text.trim().replace(/^["']|["']$/g, '').replace(/\\ /g, ' ');
+  try { return p && fs.statSync(p).isFile() ? p : null; } catch { return null; }
+}
+
+function useScript() {
+  let parsed;
+  try { parsed = parseScript(lines.join('\n')); } catch (e) { console.log('\n' + e.message); return finish(1); }
+  console.log('\nYour reel will say:');
+  if (parsed.title) console.log('  Title:  ' + parsed.title.join(' / '));
+  const est = estimateSpeech(parsed.script);
+  est.lines.forEach(l => console.log(`  ${fmt(l.start)}-${fmt(l.end)}  ${l.say}`));
+  const words = parsed.script.reduce((a, l) => a + l.say.split(/\s+/).length, 0);
+  console.log(`\n  ${words} words, about ${Math.round(est.talk)}s of talking in the 60s reel.`);
+  if (est.warnings.length) {
+    console.log('\n  Heads-up:');
+    est.warnings.forEach(w => console.log('  - ' + w));
+    console.log('  To fix it, close this window and start again with a shorter script. Or carry on as is.');
+  }
+  stage = 'count';
+  process.stdout.write('\nHow many reels with this script? (each gets a different look) [1]: ');
+}
+
+function loadFile(file) {
+  lines.length = 0;
+  lines.push(...fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => l.trim()));
+  console.log(`\nUsing the script in ${file}`);
+  useScript();
+}
+
+const given = process.argv[2] && asFile(process.argv[2]);
+if (given) loadFile(given);
+else process.stdout.write('> ');
 
 rl.on('line', line => {
   if (stage === 'script') {
+    const file = !lines.length && asFile(line);
+    if (file) return loadFile(file);
     if (line.trim() || !lines.length) {
       if (line.trim()) lines.push(line);
       process.stdout.write('> ');
       return;
     }
-    let parsed;
-    try { parsed = parseScript(lines.join('\n')); } catch (e) { console.log('\n' + e.message); return finish(1); }
-    console.log('\nYour reel will say:');
-    if (parsed.title) console.log('  Title:  ' + parsed.title.join(' / '));
-    const est = estimateSpeech(parsed.script);
-    est.lines.forEach(l => console.log(`  ${fmt(l.start)}-${fmt(l.end)}  ${l.say}`));
-    const words = parsed.script.reduce((a, l) => a + l.say.split(/\s+/).length, 0);
-    console.log(`\n  ${words} words, about ${Math.round(est.talk)}s of talking in the 60s reel.`);
-    if (est.warnings.length) {
-      console.log('\n  Heads-up:');
-      est.warnings.forEach(w => console.log('  - ' + w));
-      console.log('  To fix it, close this window and start again with a shorter script. Or carry on as is.');
-    }
-    stage = 'count';
-    process.stdout.write('\nHow many reels with this script? (each gets a different look) [1]: ');
-    return;
+    return useScript();
   }
   if (stage === 'count') {
     stage = 'busy';

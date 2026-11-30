@@ -14,12 +14,12 @@ function install() {
   let file;
   if (process.platform === 'win32') {
     file = path.join(dir, 'Make Reel.bat');
-    fs.writeFileSync(file, `@echo off\r\ntitle Make Reel\r\ncd /d "${ROOT}"\r\n"${node}" src\\prompt.js\r\n`);
+    fs.writeFileSync(file, `@echo off\r\ntitle Make Reel\r\ncd /d "${ROOT}"\r\n"${node}" src\\prompt.js %1\r\n`);
   } else {
     // .command opens in Terminal when double-clicked on a Mac
     file = path.join(dir, process.platform === 'darwin' ? 'Make Reel.command' : 'make-reel.sh');
     const q = s => `'${s.replace(/'/g, `'\\''`)}'`;
-    fs.writeFileSync(file, `#!/bin/bash\ncd ${q(ROOT)} && ${q(node)} src/prompt.js\n`);
+    fs.writeFileSync(file, `#!/bin/bash\ncd ${q(ROOT)} && ${q(node)} src/prompt.js "$@"\n`);
     fs.chmodSync(file, 0o755);
   }
   console.log('Shortcut ready: ' + file);
